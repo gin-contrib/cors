@@ -483,6 +483,31 @@ func TestCORS_AllowOrigins_DeniedOrigin(t *testing.T) {
 	assert.Empty(t, w.Header().Get("Access-Control-Expose-Headers"))
 }
 
+func TestCORS_OptionsHandler(t *testing.T) {
+	router := gin.New()
+	router.Use(New(Config{
+		AllowOrigins:              []string{testOriginGoogle},
+		AllowMethods:              []string{http.MethodGet},
+		OptionsResponseStatusCode: http.StatusOK,
+	}))
+
+	called := false
+	router.OPTIONS("/", func(c *gin.Context) {
+		called = true
+		c.Status(http.StatusNoContent)
+	})
+
+	headers := http.Header{"Access-Control-Request-Method": {http.MethodGet}}
+	w := performRequestWithHeaders(t, router, http.MethodOptions, "/", testOriginGoogle, headers)
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Equal(t, testOriginGoogle, w.Header().Get(testHeaderACAOrigin))
+	assert.False(t, called)
+
+	w = performRequest(t, router, http.MethodOptions, "")
+	assert.Equal(t, http.StatusNoContent, w.Code)
+	assert.True(t, called)
+}
+
 func TestCORS_AllowOrigins_Preflight(t *testing.T) {
 	router := newTestRouter(Config{
 		AllowOrigins: []string{testOriginGoogle},
