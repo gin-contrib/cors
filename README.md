@@ -173,6 +173,18 @@ The middleware is controlled via the `cors.Config` struct. All fields are option
 
 ---
 
+#### What happens to OPTIONS requests?
+
+For an allowed cross-origin `OPTIONS` request, the middleware writes the
+preflight headers and ends the handler chain. A route registered with
+`router.OPTIONS` will not run for that request. The default response is
+`204 No Content`. Setting `OptionsResponseStatusCode` changes the status
+code but still ends the chain.
+
+An `OPTIONS` request without an `Origin` header continues to the route
+handler. Put middleware that needs to observe both kinds of requests,
+such as request logging, before `cors.New(config)`.
+
 ### Examples
 
 #### Advanced Options
