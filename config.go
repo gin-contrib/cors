@@ -12,6 +12,7 @@ import (
 type cors struct {
 	allowAllOrigins            bool
 	allowCredentials           bool
+	allowTiming                bool
 	allowOriginFunc            func(string) bool
 	allowOriginWithContextFunc func(*gin.Context, string) bool
 	allowOrigins               []string
@@ -61,6 +62,7 @@ func newCors(config Config) *cors {
 		allowOriginWithContextFunc: config.AllowOriginWithContextFunc,
 		allowAllOrigins:            config.AllowAllOrigins,
 		allowCredentials:           config.AllowCredentials,
+		allowTiming:                config.AllowTiming,
 		allowOrigins:               normalize(config.AllowOrigins),
 		normalHeaders:              generateNormalHeaders(config),
 		preflightHeaders:           generatePreflightHeaders(config),
@@ -97,6 +99,9 @@ func (cors *cors) applyCors(c *gin.Context) {
 
 	if !cors.allowAllOrigins {
 		c.Header("Access-Control-Allow-Origin", origin)
+	}
+	if cors.allowTiming && c.Request.Method != http.MethodOptions {
+		c.Header("Timing-Allow-Origin", c.Writer.Header().Get("Access-Control-Allow-Origin"))
 	}
 }
 
