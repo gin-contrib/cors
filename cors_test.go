@@ -372,6 +372,23 @@ func TestDefaultConfig(t *testing.T) {
 	assert.Empty(t, w.Header().Get("Access-Control-Expose-Headers"))
 }
 
+func TestTimingAllowOrigin(t *testing.T) {
+	config := Config{AllowOrigins: []string{testOriginGoogle}}
+	timing := func(router http.Handler, method, origin string) string {
+		return performRequest(t, router, method, origin).Header().Get("Timing-Allow-Origin")
+	}
+	assert.Empty(t, timing(newTestRouter(config), http.MethodGet, testOriginGoogle))
+
+	config.AllowTiming = true
+	router := newTestRouter(config)
+	assert.Equal(t, testOriginGoogle, timing(router, http.MethodGet, testOriginGoogle))
+	assert.Empty(t, timing(router, http.MethodGet, testOriginGitHub))
+	assert.Empty(t, timing(router, http.MethodOptions, testOriginGoogle))
+
+	router = newTestRouter(Config{AllowAllOrigins: true, AllowTiming: true})
+	assert.Equal(t, "*", timing(router, http.MethodGet, testOriginGoogle))
+}
+
 func TestCORS_AllowOrigins_NoOrigin(t *testing.T) {
 	router := newTestRouter(Config{
 		AllowOrigins: []string{testOriginGoogle},
