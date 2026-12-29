@@ -88,3 +88,26 @@ func convert(s []string, c converter) []string {
 	}
 	return out
 }
+
+// normalizeOrigins is normalize for AllowOrigins. Plain origins are
+// lower-cased, as scheme and host are case-insensitive, but a
+// regular-expression origin keeps its case: lower-casing the pattern
+// would silently change what it matches, e.g. [A-Z] would become [a-z].
+func normalizeOrigins(values []string) []string {
+	if values == nil {
+		return nil
+	}
+	distinctMap := make(map[string]bool, len(values))
+	normalized := make([]string, 0, len(values))
+	for _, value := range values {
+		value = strings.TrimSpace(value)
+		if !originRegex.MatchString(value) {
+			value = strings.ToLower(value)
+		}
+		if _, seen := distinctMap[value]; !seen {
+			normalized = append(normalized, value)
+			distinctMap[value] = true
+		}
+	}
+	return normalized
+}

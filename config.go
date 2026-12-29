@@ -61,7 +61,7 @@ func newCors(config Config) *cors {
 		allowOriginWithContextFunc: config.AllowOriginWithContextFunc,
 		allowAllOrigins:            config.AllowAllOrigins,
 		allowCredentials:           config.AllowCredentials,
-		allowOrigins:               normalize(config.AllowOrigins),
+		allowOrigins:               normalizeOrigins(config.AllowOrigins),
 		normalHeaders:              generateNormalHeaders(config),
 		preflightHeaders:           generatePreflightHeaders(config),
 		wildcardOrigins:            config.parseWildcardRules(),
@@ -124,7 +124,7 @@ func (cors *cors) isOriginValid(c *gin.Context, origin string) bool {
 	return valid
 }
 
-var originRegex = regexp.MustCompile(`^/(.+)/[gimuy]?$`)
+var originRegex = regexp.MustCompile(`^/(.+)/([gimuy]?)$`)
 
 func (cors *cors) validateOrigin(origin string) bool {
 	if cors.allowAllOrigins {
@@ -132,12 +132,22 @@ func (cors *cors) validateOrigin(origin string) bool {
 	}
 
 	for _, value := range cors.allowOrigins {
-		if !originRegex.MatchString(value) && value == origin {
-			return true
+		m := originRegex.FindStringSubmatch(value)
+		if m == nil {
+			if value == origin {
+				return true
+			}
+			continue
 		}
-
-		if originRegex.MatchString(value) &&
-			regexp.MustCompile(originRegex.FindStringSubmatch(value)[1]).MatchString(origin) {
+		pattern := m[1]
+		if m[2] == "i" {
+			pattern = "(?i)" + pattern
+		}
+		// Validate rejects uncompilable patterns at startup; if one still
+		// reaches here, it simply does not match instead of panicking
+		// on every request.
+		re, err := regexp.Compile(pattern)
+		if err == nil && re.MatchString(origin) {
 			return true
 		}
 	}
