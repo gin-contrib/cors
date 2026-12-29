@@ -107,7 +107,7 @@ func (c Config) getAllowedSchemas() []string {
 	return allowedSchemas
 }
 
-var regexpBasedOrigin = regexp.MustCompile(`^\/(.+)\/[gimuy]?$`)
+var regexpBasedOrigin = regexp.MustCompile(`^\/(.+)\/([gimuy]?)$`)
 
 func (c Config) validateAllowedSchemas(origin string) bool {
 	allowedSchemas := c.getAllowedSchemas()
@@ -150,6 +150,15 @@ func (c Config) Validate() error {
 		return errors.New("conflict settings: all origins disabled")
 	}
 	for _, origin := range c.AllowOrigins {
+		if m := regexpBasedOrigin.FindStringSubmatch(strings.TrimSpace(origin)); m != nil {
+			pattern := m[1]
+			if m[2] == "i" {
+				pattern = "(?i)" + pattern
+			}
+			if _, err := regexp.Compile(pattern); err != nil {
+				return fmt.Errorf("bad origin: invalid regular expression %q: %w", origin, err)
+			}
+		}
 		if !strings.Contains(origin, "*") && !c.validateAllowedSchemas(origin) {
 			return errors.New(
 				"bad origin: origins must contain '*' or include " + strings.Join(
